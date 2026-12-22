@@ -1,12 +1,22 @@
 import json
 from pathlib import Path
 
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 app = FastAPI(title="API de Tareas")
 
 ARCHIVO = Path("tareas.json")
+
+@app.get("/", include_in_schema=False)
+def pagina_principal():
+    return FileResponse("index.html")
+
+
+@app.get("/editar", include_in_schema=False)
+def pagina_editar():
+    return FileResponse("editar.html")
 
 
 class TareaNueva(BaseModel):

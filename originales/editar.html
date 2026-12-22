@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar tarea</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; }
+    input:not([type="checkbox"]) { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+    button { padding: 8px 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Editar tarea</h1>
+
+  <input id="titulo" placeholder="Título">
+  <input id="descripcion" placeholder="Descripción">
+  <label><input type="checkbox" id="hecha"> Hecha</label>
+  <br>
+  <button onclick="guardar()">Guardar</button>
+  <button onclick="volver()">Cancelar</button>
+
+  <script>
+    const API = "/tareas";
+    const id = new URLSearchParams(window.location.search).get("id");
+
+    async function cargarTarea() {
+      const respuesta = await fetch(`${API}/${id}`);
+      if (!respuesta.ok) {
+        alert("Tarea no encontrada");
+        volver();
+        return;
+      }
+      const tarea = await respuesta.json();
+      document.getElementById("titulo").value = tarea.titulo;
+      document.getElementById("descripcion").value = tarea.descripcion;
+      document.getElementById("hecha").checked = tarea.hecha;
+    }
+
+    async function guardar() {
+      const titulo = document.getElementById("titulo").value;
+      const descripcion = document.getElementById("descripcion").value;
+      const hecha = document.getElementById("hecha").checked;
+      if (!titulo) return;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ titulo, descripcion, hecha })
+      });
+
+      volver();
+    }
+
+    function volver() {
+      window.location.href = "/";
+    }
+
+    cargarTarea();
+  </script>
+</body>
+</html>
