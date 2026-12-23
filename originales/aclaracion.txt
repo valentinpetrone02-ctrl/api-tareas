@@ -1,0 +1,2 @@
+estos son los html hechos a mano antes de haber utilizado IA para mejorar el frontend,
+los que aparecen en api-tareas recibieron grandes modificaciones de CSS para verse mejor
