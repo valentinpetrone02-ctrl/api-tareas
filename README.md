@@ -1,7 +1,6 @@
 # API de Tareas
 
-Aplicación web para gestionar tareas, con una API REST en Python (FastAPI)
-y una interfaz web simple. Permite crear, listar, editar y borrar tareas.
+API para crear, ver, editar y borrar tareas, hecha con Python, FastAPI y SQLite.
 
 ![Página principal](img/inicio.png)
 
@@ -24,11 +23,13 @@ git clone git@github.com:valentinpetrone02-ctrl/api-tareas.git
 cd api-tareas
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install fastapi uvicorn
 uvicorn main:app --reload
 ```
 - Aplicación: http://127.0.0.1:8000
 - Documentación de la API: http://127.0.0.1:8000/docs
+
+La base de datos `tareas.db` se crea sola al arrancar.
 
 ## Endpoints
 | Método | Ruta | Descripción |
@@ -40,5 +41,5 @@ uvicorn main:app --reload
 | DELETE | /tareas/{id} | Borra una tarea |
 
 ## Próximos pasos
-- Migrar el almacenamiento a PostgreSQL
+- Cambiar SQLite por un servidor en PostgreSQL
 - Autenticación de usuarios
