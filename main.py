@@ -4,10 +4,18 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from database import conectar, crear_tabla
+
+crear_tabla()
 
 app = FastAPI(title="API de Tareas")
 
 ARCHIVO = Path("tareas.json")
+
+def a_tarea(fila) -> dict:
+    tarea = dict(fila)
+    tarea["hecha"] = bool(tarea["hecha"])  # SQLite guarda 0 o 1
+    return tarea
 
 @app.get("/", include_in_schema=False)
 def pagina_principal():
@@ -39,44 +47,52 @@ def guardar_tareas(tareas: list[dict]) -> None:
 
 @app.get("/tareas")
 def listar_tareas():
-    return leer_tareas()
+    conn = conectar()
+    filas = conn.execute("SELECT * FROM tareas").fetchall()
+    conn.close()
+    return [a_tarea(f) for f in filas]
 
 
 @app.get("/tareas/{tarea_id}")
 def obtener_tarea(tarea_id: int):
-    for tarea in leer_tareas():
-        if tarea["id"] == tarea_id:
-            return tarea
-    raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    conn = conectar()
+    fila = conn.execute("SELECT * FROM tareas WHERE id = ?", (tarea_id,)).fetchone()
+    conn.close()
+    if fila is None:
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    return a_tarea(fila)
 
 
 @app.post("/tareas", status_code=201)
 def crear_tarea(nueva: TareaNueva):
-    tareas = leer_tareas()
-    nuevo_id = max((t["id"] for t in tareas), default=0) + 1
-    tarea = {"id": nuevo_id, "titulo": nueva.titulo, "descripcion": nueva.descripcion, "hecha": nueva.hecha}
-    tareas.append(tarea)
-    guardar_tareas(tareas)
-    return tarea
+    conn = conectar()
+    cursor = conn.execute(
+    	"INSERT INTO tareas (titulo, descripcion, hecha) VALUES (?, ?, ?)",
+    	(nueva.titulo, nueva.descripcion, nueva.hecha),
+    )
+    conn.commit()
+    nuevo_id = cursor.lastrowid
+    conn.close()
+    return obtener_tarea(nuevo_id)
 
 
 @app.put("/tareas/{tarea_id}")
 def actualizar_tarea(tarea_id: int, datos: TareaNueva):
-    tareas = leer_tareas()
-    for tarea in tareas:
-        if tarea["id"] == tarea_id:
-            tarea["titulo"] = datos.titulo
-            tarea["descripcion"] = datos.descripcion
-            tarea["hecha"] = datos.hecha
-            guardar_tareas(tareas)
-            return tarea
-    raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    conn = conectar()
+    conn.execute(
+    	"UPDATE tareas SET titulo = ?, descripcion = ?, hecha = ? WHERE id = ?",
+    	(datos.titulo, datos.descripcion, datos.hecha, tarea_id),
+    )
+    conn.commit()
+    conn.close()
+    return obtener_tarea(tarea_id) #da 404 si no existe la tarea
 
 
 @app.delete("/tareas/{tarea_id}", status_code=204)
 def borrar_tarea(tarea_id: int):
-    tareas = leer_tareas()
-    restantes = [t for t in tareas if t["id"] != tarea_id]
-    if len(restantes) == len(tareas):
-        raise HTTPException(status_code=404, detail="Tarea no encontrada")
-    guardar_tareas(restantes)
+    conn = conectar()
+    cursor = conn.execute("DELETE FROM tareas WHERE id = ?", (tarea_id,))
+    conn.commit()
+    conn.close()
+    if cursor.rowcount == 0:
+    	raise HTTPException(status_code=404, detail="Tarea no encontrada")
